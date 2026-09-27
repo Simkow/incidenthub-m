@@ -6,6 +6,7 @@ import { useI18n } from "../../../i18n/I18nProvider";
 import { RoundedCheckbox } from "../tasks/RoundedCheckbox";
 import Enhance from "../../../../public/assets/enhance.png";
 import Image from "next/image";
+import { FormattedTextEditor } from "../../../components/FormattedTextEditor";
 
 type Props = {
   open: boolean;
@@ -195,12 +196,13 @@ export function AddNoteModal({
                     : t("notes.enhanceContent")}
                 </button>
               </div>
-              <textarea
+              <FormattedTextEditor
                 value={content}
-                onChange={(e) => setContent(e.target.value)}
+                onChange={setContent}
                 disabled={isEnhancing || isSubmitting}
-                className="text-(--ws-fg) rounded-md border border-(--ws-border) p-2 w-full h-40 bg-transparent focus:outline-none resize-none"
                 placeholder={t("notes.contentPh")}
+                ariaLabel={t("notes.content")}
+                className="w-full h-40"
               />
             </section>
 

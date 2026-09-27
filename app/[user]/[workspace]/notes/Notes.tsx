@@ -9,6 +9,8 @@ import { useI18n } from "../../../i18n/I18nProvider";
 import { AddNoteModal } from "./AddNoteModal";
 import { NoteModal } from "./NoteModal";
 import type { Note } from "./types";
+import { FormattedText } from "../../../components/FormattedText";
+import { toPlainText } from "../../../lib/formattedText";
 
 type Props = {
   user: string;
@@ -83,7 +85,7 @@ export default function Notes({ user, workspace }: Props) {
     const q = search.trim().toLowerCase();
     if (!q) return notes;
     return notes.filter((n) => {
-      const hay = `${n.title} ${n.content}`.toLowerCase();
+      const hay = `${n.title} ${toPlainText(n.content)}`.toLowerCase();
       return hay.includes(q);
     });
   }, [notes, search]);
@@ -184,7 +186,7 @@ export default function Notes({ user, workspace }: Props) {
                         ) : null}
                       </div>
                       <p className="mt-1 text-xs text-(--ws-fg-muted) whitespace-pre-wrap max-h-20 overflow-hidden">
-                        {note.content || " "}
+                        {note.content ? <FormattedText text={note.content} /> : " "}
                       </p>
                     </div>
                   </div>

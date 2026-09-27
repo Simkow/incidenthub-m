@@ -10,6 +10,7 @@ import { useWsPortalContainer } from "./useWsPortalContainer";
 import { useI18n } from "../../../i18n/I18nProvider";
 import Enhance from "../../../../public/assets/enhance.png";
 import Image from "next/image";
+import { FormattedTextEditor } from "../../../components/FormattedTextEditor";
 import {
   DEFAULT_TASK_STATUS_OPTIONS,
   DONE_STATUS_ID,
@@ -272,13 +273,14 @@ export function TaskModal({
                             : t("tasks.enhanceDescription")}
                         </button>
                       </div>
-                      <textarea
-                        value={task.description}
-                        onChange={(e) =>
-                          onUpdate(task.id, "description", e.target.value)
+                      <FormattedTextEditor
+                        value={task.description ?? ""}
+                        onChange={(value) =>
+                          onUpdate(task.id, "description", value)
                         }
                         disabled={isEnhancing}
-                        className="bg-transparent text-sm rounded-lg border border-(--ws-border) px-3 py-2 h-32 resize-none focus:outline-none"
+                        ariaLabel={t("tasks.description")}
+                        className="h-40"
                       />
                     </section>
 

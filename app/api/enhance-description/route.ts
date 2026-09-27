@@ -29,7 +29,7 @@ export async function POST(req: Request) {
         {
           role: "system",
           content:
-            "You improve task descriptions. Keep original intent, add practical details, and return plain text only.",
+            "You improve task descriptions. Keep original intent, add practical details, and return plain text only. The only allowed formatting is **bold** and *italic*: keep any existing markers and use no other markdown.",
         },
         {
           role: "user",

@@ -256,6 +256,10 @@ export const messages = {
         "December",
       ],
     },
+    editor: {
+      bold: "Bold",
+      italic: "Italic",
+    },
     notes: {
       heading: "Notes",
       createNote: "Create note",
@@ -657,6 +661,10 @@ export const messages = {
         "Listopad",
         "Grudzien",
       ],
+    },
+    editor: {
+      bold: "Pogrubienie",
+      italic: "Kursywa",
     },
     notes: {
       heading: "Notatki",

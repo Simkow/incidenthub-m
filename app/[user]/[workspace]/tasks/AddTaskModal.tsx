@@ -8,6 +8,7 @@ import { dateInputToDateOnly } from "./dateTime";
 import { useWsPortalContainer } from "./useWsPortalContainer";
 import Enhance from "../../../../public/assets/enhance.png";
 import Image from "next/image";
+import { FormattedTextEditor } from "../../../components/FormattedTextEditor";
 import {
   DEFAULT_TASK_STATUS_OPTIONS,
   TODO_STATUS_ID,
@@ -298,12 +299,13 @@ export function AddTaskModal({
                       : t("tasks.enhanceDescription")}
                   </button>
                 </div>
-                <textarea
+                <FormattedTextEditor
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={setDescription}
                   disabled={isEnhancing || isSubmitting}
-                  className="text-(--ws-fg) rounded-md border border-(--ws-border) p-2 w-full md:w-72 h-40 bg-transparent focus:outline-none"
                   placeholder={t("tasks.descriptionPh")}
+                  ariaLabel={t("tasks.description")}
+                  className="w-full md:w-72 h-40"
                 />
               </section>
               <section className="flex flex-col gap-1 w-full">
