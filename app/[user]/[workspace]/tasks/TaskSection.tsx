@@ -102,10 +102,15 @@ export default function TaskSection({
   }, [openActionMenuTaskId]);
 
   const saveTimeoutsRef = useRef(new Map<Task["id"], number>());
+  // Latest local edit per task not yet confirmed by the server. A refresh must
+  // not overwrite it with stale data, or inputs reset while the user types.
+  const unsavedEditsRef = useRef(new Map<Task["id"], Task>());
 
   const scheduleSave = useCallback((task: Task) => {
     const prev = saveTimeoutsRef.current.get(task.id);
     if (prev) window.clearTimeout(prev);
+
+    unsavedEditsRef.current.set(task.id, task);
 
     const timeoutId = window.setTimeout(async () => {
       try {
@@ -133,6 +138,10 @@ export default function TaskSection({
         }
       } catch (error) {
         console.error("Error updating task", error);
+      } finally {
+        if (unsavedEditsRef.current.get(task.id) === task) {
+          unsavedEditsRef.current.delete(task.id);
+        }
       }
     }, 600);
 
@@ -326,7 +335,8 @@ export default function TaskSection({
         ),
       });
       const data = (await response.json()) as { tasks?: Task[] };
-      setTasks(data.tasks ?? []);
+      const unsaved = unsavedEditsRef.current;
+      setTasks((data.tasks ?? []).map((t) => unsaved.get(t.id) ?? t));
     } catch (error) {
       console.error("Error fetching tasks", error);
     }

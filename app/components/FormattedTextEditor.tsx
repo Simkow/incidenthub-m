@@ -55,6 +55,104 @@ function renderInto(el: HTMLElement, value: string) {
   if (value.endsWith("\n")) el.appendChild(document.createElement("br"));
 }
 
+/** Length of a node in the editor's plain-text model (<br> counts as "\n"). */
+function nodeLength(node: Node): number {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent?.length ?? 0;
+  if (node.nodeName === "BR") return 1;
+  let total = 0;
+  node.childNodes.forEach((child) => (total += nodeLength(child)));
+  return total;
+}
+
+/** Converts a DOM position (node + offset) into a plain-text offset in root. */
+function toTextOffset(root: Node, target: Node, offset: number): number | null {
+  let count = 0;
+
+  const visit = (node: Node): boolean => {
+    if (node === target) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        count += offset;
+      } else {
+        for (let i = 0; i < offset && i < node.childNodes.length; i++) {
+          count += nodeLength(node.childNodes[i]);
+        }
+      }
+      return true;
+    }
+    if (node.nodeType === Node.TEXT_NODE || node.nodeName === "BR") {
+      count += nodeLength(node);
+      return false;
+    }
+    for (const child of Array.from(node.childNodes)) {
+      if (visit(child)) return true;
+    }
+    return false;
+  };
+
+  return visit(root) ? count : null;
+}
+
+/** Converts a plain-text offset back into a DOM position inside root. */
+function fromTextOffset(root: Node, offset: number): [Node, number] {
+  let remaining = offset;
+  let found: [Node, number] | null = null;
+
+  const visit = (node: Node): boolean => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const len = node.textContent?.length ?? 0;
+      if (remaining <= len) {
+        found = [node, remaining];
+        return true;
+      }
+      remaining -= len;
+      return false;
+    }
+    if (node.nodeName === "BR") {
+      if (remaining === 0) {
+        const parent = node.parentNode!;
+        found = [parent, Array.from(parent.childNodes).indexOf(node as ChildNode)];
+        return true;
+      }
+      remaining -= 1;
+      return false;
+    }
+    for (const child of Array.from(node.childNodes)) {
+      if (visit(child)) return true;
+    }
+    return false;
+  };
+
+  visit(root);
+  return found ?? [root, root.childNodes.length];
+}
+
+/** Re-renders the editor while keeping the caret/selection at the same text position. */
+function renderPreservingSelection(el: HTMLElement, value: string) {
+  const selection = document.getSelection();
+  const hasCaret =
+    document.activeElement === el &&
+    !!selection?.anchorNode &&
+    !!selection.focusNode &&
+    el.contains(selection.anchorNode) &&
+    el.contains(selection.focusNode);
+
+  if (!selection || !hasCaret) {
+    renderInto(el, value);
+    return;
+  }
+
+  const anchor = toTextOffset(el, selection.anchorNode!, selection.anchorOffset);
+  const focus = toTextOffset(el, selection.focusNode!, selection.focusOffset);
+
+  renderInto(el, value);
+
+  if (anchor === null || focus === null) return;
+  const max = nodeLength(el);
+  const [aNode, aOffset] = fromTextOffset(el, Math.min(anchor, max));
+  const [fNode, fOffset] = fromTextOffset(el, Math.min(focus, max));
+  selection.setBaseAndExtent(aNode, aOffset, fNode, fOffset);
+}
+
 function readFrom(el: HTMLElement): string {
   const runs: TextRun[] = [];
   const endsWithNewline = () =>
@@ -119,11 +217,12 @@ export function FormattedTextEditor({
   const [active, setActive] = useState({ bold: false, italic: false });
 
   // Sync external value changes (open another item, AI enhance) into the DOM,
-  // but never re-render what the user just typed (keeps the caret in place).
+  // but never re-render what the user just typed. If a re-render does happen
+  // while the user is editing, keep the caret where it was.
   useLayoutEffect(() => {
     const el = editorRef.current;
     if (!el || value === lastValueRef.current) return;
-    renderInto(el, value);
+    renderPreservingSelection(el, value);
     lastValueRef.current = value;
   }, [value]);
 
