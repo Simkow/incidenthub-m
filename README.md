@@ -100,7 +100,7 @@ The easiest way to deploy is via [Vercel](https://vercel.com):
 
 1. Push your repository to GitHub
 2. Import the project in Vercel
-3. Set environment variables (`DATABASE_URL`, `JWT_SECRET`, `OPENAI_API_KEY`) in the Vercel dashboard
+3. Set environment variables (`DATABASE_URL`, `JWT_SECRET`, `OPENAI_API_KEY`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`) in the Vercel dashboard
 4. Deploy
 
 ## License

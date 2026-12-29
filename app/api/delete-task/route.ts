@@ -1,4 +1,5 @@
 import { sql } from "../../lib/db";
+import { deleteAttachmentFilesFor } from "../../lib/attachments.server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export async function DELETE(req: Request) {
       return Response.json({ message: "id is invalid" }, { status: 400 });
     }
 
+    await deleteAttachmentFilesFor({ taskIds: [id] });
     await sql`DELETE FROM tasks WHERE id = ${id}`;
     return Response.json({ message: "Task deleted successfully" }, { status: 200 });
   } catch (error) {

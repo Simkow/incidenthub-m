@@ -1,4 +1,5 @@
 import { sql } from "../../lib/db";
+import { deleteAttachmentFilesFor } from "../../lib/attachments.server";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,8 @@ export async function DELETE(req: Request) {
         { status: 403 },
       );
     }
+
+    await deleteAttachmentFilesFor({ workspaceId: Number(ws.id) });
 
     await sql`
       DELETE FROM tasks

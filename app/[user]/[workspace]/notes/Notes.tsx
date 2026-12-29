@@ -11,6 +11,17 @@ import { NoteModal } from "./NoteModal";
 import type { Note } from "./types";
 import { FormattedText } from "../../../components/FormattedText";
 import { toPlainText } from "../../../lib/formattedText";
+import { thumbnailUrl, type AttachmentPreview } from "../../../lib/attachments";
+
+const MAX_CARD_THUMBNAILS = 4;
+
+function parseImages(value: unknown): AttachmentPreview[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((v) => v as Partial<AttachmentPreview>)
+    .filter((v) => typeof v.url === "string" && v.url)
+    .map((v) => ({ id: Number(v.id), url: v.url as string }));
+}
 
 type Props = {
   user: string;
@@ -55,6 +66,7 @@ export default function Notes({ user, workspace }: Props) {
               is_pinned:
                 typeof n.is_pinned === "boolean" ? n.is_pinned : !!n.is_pinned,
               owner: typeof n.owner === "string" ? n.owner : "",
+              images: parseImages((n as { images?: unknown }).images),
             }))
             .filter((n) => Number.isFinite(n.id) && n.id > 0 && n.title)
         : [];
@@ -188,6 +200,27 @@ export default function Notes({ user, workspace }: Props) {
                       <p className="mt-1 text-xs text-(--ws-fg-muted) whitespace-pre-wrap max-h-20 overflow-hidden">
                         {note.content ? <FormattedText text={note.content} /> : " "}
                       </p>
+                      {note.images.length ? (
+                        <div className="mt-2 flex gap-1.5">
+                          {note.images.slice(0, MAX_CARD_THUMBNAILS).map((img) => (
+                            // eslint-disable-next-line @next/next/no-img-element -- Cloudinary already resizes and optimizes
+                            <img
+                              key={img.id}
+                              src={thumbnailUrl(img.url, 112)}
+                              alt=""
+                              loading="lazy"
+                              className="h-14 w-14 rounded-md border border-(--ws-border) object-cover"
+                            />
+                          ))}
+                          {note.images.length > MAX_CARD_THUMBNAILS ? (
+                            <span className="h-14 w-14 rounded-md border border-(--ws-border) flex items-center justify-center text-[11px] text-(--ws-fg-muted)">
+                              {t("attachments.more", {
+                                count: note.images.length - MAX_CARD_THUMBNAILS,
+                              })}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                   <div className="mt-3 text-[11px] font-bold text-(--ws-fg-muted) truncate">

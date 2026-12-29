@@ -1,4 +1,8 @@
 import { sql } from "../../lib/db";
+import {
+    parsePublicIds,
+    registerAttachments,
+} from "../../lib/attachments.server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +18,7 @@ export async function POST(req: Request) {
             title?: unknown;
             content?: unknown;
             is_pinned?: unknown;
+            attachments?: unknown;
         } | null;
 
         const workspace = trimOrEmpty(body?.ws);
@@ -61,12 +66,29 @@ export async function POST(req: Request) {
             return Response.json({ message: "Forbidden" }, { status: 403 });
         }
 
-        await sql`
+        const inserted = await sql`
             INSERT INTO notes (title, content, owner_id, workspace_id, is_pinned)
             VALUES (${title}, ${content}, ${ownerId}, ${workspaceId}, ${is_pinned})
+            RETURNING id
         `;
+        const noteId = Number((inserted[0] as { id: number } | undefined)?.id);
 
-        return Response.json({ message: "Note added successfully" }, { status: 201 });
+        const publicIds = parsePublicIds(body?.attachments);
+        if (noteId && publicIds.length) {
+            try {
+                await registerAttachments({
+                    userId: ownerId,
+                    workspaceId,
+                    type: "note",
+                    entityId: noteId,
+                    publicIds,
+                });
+            } catch (error) {
+                console.error("add-note attachments error", error);
+            }
+        }
+
+        return Response.json({ message: "Note added successfully", id: noteId }, { status: 201 });
     } catch (error) {
         console.error("add-note error", error);
         return Response.json({ message: "Internal server error" }, { status: 500 });

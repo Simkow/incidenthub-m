@@ -24,7 +24,14 @@ type Props = {
   ariaLabel?: string;
   /** Classes for the outer box (border, radius, height). */
   className?: string;
+  /** Receives image files pasted or dropped into the editor. */
+  onImageFiles?: (files: File[]) => void;
 };
+
+function imageFiles(data: DataTransfer | null): File[] {
+  if (!data) return [];
+  return Array.from(data.files).filter((f) => f.type.startsWith("image/"));
+}
 
 type FormatCommand = "bold" | "italic";
 
@@ -210,6 +217,7 @@ export function FormattedTextEditor({
   placeholder,
   ariaLabel,
   className = "",
+  onImageFiles,
 }: Props) {
   const { t } = useI18n();
   const editorRef = useRef<HTMLDivElement>(null);
@@ -285,6 +293,11 @@ export function FormattedTextEditor({
 
   const handlePaste = (e: ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
+    const images = imageFiles(e.clipboardData);
+    if (images.length && onImageFiles) {
+      onImageFiles(images);
+      return;
+    }
     const text = e.clipboardData.getData("text/plain");
     if (text) document.execCommand("insertText", false, text);
     emitChange();
@@ -344,7 +357,17 @@ export function FormattedTextEditor({
           onInput={emitChange}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          onDrop={(e) => e.preventDefault()}
+          onDragOver={(e) => {
+            if (onImageFiles && !disabled) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            const images = imageFiles(e.dataTransfer);
+            if (images.length && onImageFiles && !disabled) {
+              e.stopPropagation();
+              onImageFiles(images);
+            }
+          }}
           onKeyUp={updateActive}
           onMouseUp={updateActive}
           className="h-full overflow-y-auto px-3 py-2 whitespace-pre-wrap wrap-break-word text-(--ws-fg) focus:outline-none"

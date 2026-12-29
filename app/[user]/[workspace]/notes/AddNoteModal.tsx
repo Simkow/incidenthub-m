@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
 import { useI18n } from "../../../i18n/I18nProvider";
 import { RoundedCheckbox } from "../tasks/RoundedCheckbox";
 import Enhance from "../../../../public/assets/enhance.png";
 import Image from "next/image";
 import { FormattedTextEditor } from "../../../components/FormattedTextEditor";
+import {
+  ImageAttachments,
+  type ImageAttachmentsHandle,
+} from "../../../components/attachments/ImageAttachments";
 
 type Props = {
   open: boolean;
@@ -31,6 +35,7 @@ export function AddNoteModal({
   const [isPinned, setIsPinned] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
+  const attachmentsRef = useRef<ImageAttachmentsHandle>(null);
 
   async function enhanceContent() {
     const currentContent = content.trim();
@@ -92,6 +97,11 @@ export function AddNoteModal({
       return;
     }
 
+    if (attachmentsRef.current?.isUploading()) {
+      onErrorMessage?.(t("attachments.waitForUpload"));
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const res = await fetch("/api/add-note", {
@@ -103,6 +113,7 @@ export function AddNoteModal({
           title: title.trim(),
           content,
           is_pinned: isPinned,
+          attachments: attachmentsRef.current?.getPublicIds() ?? [],
         }),
       });
 
@@ -118,6 +129,7 @@ export function AddNoteModal({
       }
 
       onSuccessMessage?.(message || t("notes.addSuccess"));
+      attachmentsRef.current?.commit();
       setTitle("");
       setContent("");
       setIsPinned(false);
@@ -203,6 +215,13 @@ export function AddNoteModal({
                 placeholder={t("notes.contentPh")}
                 ariaLabel={t("notes.content")}
                 className="w-full h-40"
+                onImageFiles={(files) => attachmentsRef.current?.addFiles(files)}
+              />
+              <ImageAttachments
+                ref={attachmentsRef}
+                workspace={workspace}
+                disabled={isSubmitting}
+                className="mt-2"
               />
             </section>
 

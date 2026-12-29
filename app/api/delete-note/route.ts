@@ -1,4 +1,5 @@
 import { sql } from "../../lib/db";
+import { deleteAttachmentFilesFor } from "../../lib/attachments.server";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,7 @@ export async function DELETE(req: Request) {
       return Response.json({ message: "Forbidden" }, { status: 403 });
     }
 
+    await deleteAttachmentFilesFor({ noteId });
     await sql`DELETE FROM notes WHERE id = ${noteId}`;
     return Response.json({ message: "Note deleted" }, { status: 200 });
   } catch (error) {

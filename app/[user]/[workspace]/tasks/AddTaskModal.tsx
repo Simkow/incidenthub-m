@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
 import * as Select from "@radix-ui/react-select";
 import { useI18n } from "../../../i18n/I18nProvider";
@@ -9,6 +9,10 @@ import { useWsPortalContainer } from "./useWsPortalContainer";
 import Enhance from "../../../../public/assets/enhance.png";
 import Image from "next/image";
 import { FormattedTextEditor } from "../../../components/FormattedTextEditor";
+import {
+  ImageAttachments,
+  type ImageAttachmentsHandle,
+} from "../../../components/attachments/ImageAttachments";
 import {
   DEFAULT_TASK_STATUS_OPTIONS,
   TODO_STATUS_ID,
@@ -50,6 +54,7 @@ export function AddTaskModal({
   const [statusId, setStatusId] = useState<number>(TODO_STATUS_ID);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
+  const attachmentsRef = useRef<ImageAttachmentsHandle>(null);
   const [error, setError] = useState("");
 
   async function enhanceDescription() {
@@ -164,6 +169,11 @@ export function AddTaskModal({
       return;
     }
 
+    if (attachmentsRef.current?.isUploading()) {
+      onErrorMessage?.(t("attachments.waitForUpload"));
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const res = await fetch("/api/add-task", {
@@ -178,6 +188,7 @@ export function AddTaskModal({
           status_id: statusId,
           workspace,
           ...(createdBy ? { created_by: createdBy } : {}),
+          attachments: attachmentsRef.current?.getPublicIds() ?? [],
         }),
       });
 
@@ -191,6 +202,7 @@ export function AddTaskModal({
       }
 
       onSuccessMessage?.(data?.message ?? t("tasks.addSuccess"));
+      attachmentsRef.current?.commit();
       setTitle("");
       setDescription("");
       setPriority("");
@@ -306,6 +318,13 @@ export function AddTaskModal({
                   placeholder={t("tasks.descriptionPh")}
                   ariaLabel={t("tasks.description")}
                   className="w-full md:w-72 h-40"
+                  onImageFiles={(files) => attachmentsRef.current?.addFiles(files)}
+                />
+                <ImageAttachments
+                  ref={attachmentsRef}
+                  workspace={workspace}
+                  disabled={isSubmitting}
+                  className="mt-2 w-full md:w-72"
                 />
               </section>
               <section className="flex flex-col gap-1 w-full">

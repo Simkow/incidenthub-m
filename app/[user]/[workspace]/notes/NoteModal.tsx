@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useI18n } from "../../../i18n/I18nProvider";
 import type { Note } from "./types";
@@ -8,6 +8,10 @@ import { RoundedCheckbox } from "../tasks/RoundedCheckbox";
 import Enhance from "../../../../public/assets/enhance.png";
 import Image from "next/image";
 import { FormattedTextEditor } from "../../../components/FormattedTextEditor";
+import {
+  ImageAttachments,
+  type ImageAttachmentsHandle,
+} from "../../../components/attachments/ImageAttachments";
 
 type Props = {
   open: boolean;
@@ -35,6 +39,18 @@ export function NoteModal({
   const [isSaving, setIsSaving] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
+  const attachmentsRef = useRef<ImageAttachmentsHandle>(null);
+  const imagesChangedRef = useRef(false);
+
+  // Refresh the list (card thumbnails) after closing, not while editing, so a
+  // refresh never resets unsaved title/content.
+  const close = () => {
+    if (imagesChangedRef.current) {
+      imagesChangedRef.current = false;
+      afterChange?.();
+    }
+    onClose();
+  };
 
   useEffect(() => {
     if (!note) return;
@@ -191,7 +207,7 @@ export function NoteModal({
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) onClose();
+            if (e.target === e.currentTarget) close();
           }}
         >
           <motion.div
@@ -207,7 +223,7 @@ export function NoteModal({
               <h2 className="text-sm">{t("notes.details")}</h2>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={close}
                 className="text-xs px-2 py-1 rounded-lg border border-(--ws-border) hover:bg-(--ws-hover)"
               >
                 {t("notes.close")}
@@ -255,6 +271,16 @@ export function NoteModal({
                   disabled={isEnhancing}
                   ariaLabel={t("notes.content")}
                   className="h-72"
+                  onImageFiles={(files) => attachmentsRef.current?.addFiles(files)}
+                />
+                <ImageAttachments
+                  ref={attachmentsRef}
+                  entityType="note"
+                  entityId={note.id}
+                  onChange={() => {
+                    imagesChangedRef.current = true;
+                  }}
+                  className="mt-2"
                 />
               </section>
 

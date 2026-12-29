@@ -1,4 +1,5 @@
 import { sql } from "../../lib/db";
+import { ensureAttachmentsTable } from "../../lib/attachments.server";
 
 export const dynamic = "force-dynamic";
 
@@ -51,12 +52,22 @@ export async function POST(req: Request) {
       return Response.json({ message: "Forbidden" }, { status: 403 });
     }
 
+    await ensureAttachmentsTable();
+
     const notes = await sql`
       SELECT
         n.id,
         n.title,
         n.content,
         n.is_pinned,
+        COALESCE(
+          (
+            SELECT json_agg(json_build_object('id', a.id, 'url', a.secure_url) ORDER BY a.id)
+            FROM attachments a
+            WHERE a.note_id = n.id
+          ),
+          '[]'::json
+        ) AS images,
         u.name AS owner
       FROM notes n
       JOIN users u ON u.id = n.owner_id

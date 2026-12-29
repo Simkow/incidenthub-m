@@ -1,4 +1,8 @@
 import { sql } from "../../lib/db";
+import {
+  parsePublicIds,
+  registerAttachments,
+} from "../../lib/attachments.server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +16,7 @@ export async function POST(req: Request) {
       assignee,
       workspace,
       created_by,
+      attachments,
     } = await req.json();
 
     if (!title || !priority || !description || !due_date || !assignee) {
@@ -118,6 +123,21 @@ export async function POST(req: Request) {
       }
     }
 
+    const publicIds = parsePublicIds(attachments);
+    if (taskId && workspaceId !== null && publicIds.length) {
+      try {
+        await registerAttachments({
+          userId: eventCreatorId,
+          workspaceId,
+          type: "task",
+          entityId: taskId,
+          publicIds,
+        });
+      } catch (error) {
+        console.error("add-task attachments error", error);
+      }
+    }
+
     if (taskId && workspaceId !== null) {
       await sql`
         INSERT INTO calendar_events (
@@ -149,7 +169,7 @@ export async function POST(req: Request) {
       `;
     }
 
-    return Response.json({ message: "Task added successfully" }, { status: 200 });
+    return Response.json({ message: "Task added successfully", id: taskId }, { status: 200 });
   } catch (error) {
     console.error(error);
     return Response.json({ message: "Internal server error" }, { status: 500 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as Select from "@radix-ui/react-select";
 import { AnimatePresence, motion } from "motion/react";
 import type { Priority, Task } from "./types";
@@ -11,6 +11,10 @@ import { useI18n } from "../../../i18n/I18nProvider";
 import Enhance from "../../../../public/assets/enhance.png";
 import Image from "next/image";
 import { FormattedTextEditor } from "../../../components/FormattedTextEditor";
+import {
+  ImageAttachments,
+  type ImageAttachmentsHandle,
+} from "../../../components/attachments/ImageAttachments";
 import {
   DEFAULT_TASK_STATUS_OPTIONS,
   DONE_STATUS_ID,
@@ -55,6 +59,7 @@ export function TaskModal({
   const [assigneeLoading, setAssigneeLoading] = useState(false);
   const [assigneeRefreshNonce, setAssigneeRefreshNonce] = useState(0);
   const [isEnhancing, setIsEnhancing] = useState(false);
+  const attachmentsRef = useRef<ImageAttachmentsHandle>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -281,6 +286,15 @@ export function TaskModal({
                         disabled={isEnhancing}
                         ariaLabel={t("tasks.description")}
                         className="h-40"
+                        onImageFiles={(files) =>
+                          attachmentsRef.current?.addFiles(files)
+                        }
+                      />
+                      <ImageAttachments
+                        ref={attachmentsRef}
+                        entityType="task"
+                        entityId={Number(task.id)}
+                        className="mt-2"
                       />
                     </section>
 
